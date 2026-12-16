@@ -6,6 +6,6 @@ public class GetToGym : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine" });
-        PrivateDependencyModuleNames.AddRange(new[] { "PhysicsCore", "EnhancedInput", "InputCore", "EngineSettings" });
+        PrivateDependencyModuleNames.AddRange(new[] { "PhysicsCore", "EnhancedInput", "InputCore", "EngineSettings", "Slate", "SlateCore" });
     }
 }

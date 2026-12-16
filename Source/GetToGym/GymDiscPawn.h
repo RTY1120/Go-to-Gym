@@ -2,12 +2,17 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "GymIntroCue.h"
 #include "SurfaceCamera.h"
 #include "GymDiscPawn.generated.h"
 
 class UBoxComponent;
 class USpringArmComponent;
 class USkeletalMeshComponent;
+class UPointLightComponent;
+class UAnimationAsset;
+class UAnimSequence;
+class UBlendSpace;
 class UInputAction;
 class AGymCheckpoint;
 class UGymRideAudio;
@@ -22,6 +27,7 @@ class GETTOGYM_API AGymDiscPawn : public APawn
 public:
     AGymDiscPawn();
     virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     virtual void Tick(float DeltaSeconds) override;
     virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
     virtual void SetupPlayerInputComponent(UInputComponent* Input) override;
@@ -124,7 +130,44 @@ private:
     FTransform StageStart;
     TOptional<FTransform> TestStart;
     bool bEffectsTest = false;
+    bool bStartsInBed = false;
     void SelectStation(FKey Key);
+
+    // The bar stays parked. Only Rider (and its attached eyes) moves until pickup.
+    enum class EIntroPhase : uint8 { Riding, Waking, Walking, Buckling, Crawling, Aligning, TakingBar };
+    EIntroPhase IntroPhase = EIntroPhase::Riding;
+    FVector IntroOffset = FVector::ZeroVector;
+    float MoveWeight = 0.f;
+    float IntroDistance = 0.f; // Distance covered in the current movement phase, in cm.
+    float CrawlTime = 0.f;
+    float DiscoveryTime = -1.f;
+    float GuidedDriveDistance = -1.f;
+    float MouseHintFade = 0.f;
+    UPROPERTY(Transient)
+    TObjectPtr<UPointLightComponent> GripLights[2];
+    bool bBedPlaced = false;
+    FGymIntroCue IntroCue;
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> WakeAnimation;
+    UPROPERTY()
+    TObjectPtr<UBlendSpace> WalkAnimation;
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> BuckleAnimation;
+    UPROPERTY()
+    TObjectPtr<UBlendSpace> CrawlAnimation;
+    UPROPERTY()
+    TObjectPtr<UAnimSequence> TakeBarAnimation;
+    UPROPERTY(Transient)
+    TObjectPtr<UAnimationAsset> RideAnimation;
+    void StartIntro();
+    void UpdateStepPose(float DeltaSeconds, const FVector& Before, float Speed, float Yaw);
+    void UpdateWalk(float DeltaSeconds, const FVector& Direction);
+    void UpdateApproach(float DeltaSeconds);
+    void UpdateMouseHint(const FTransform& BeforeMove, float DeltaSeconds);
+    void SetBarLights(float Strength, bool bDriving = false);
+    void UpdateIntro(float DeltaSeconds);
+    void FrameIntro(FMinimalViewInfo& View) const;
+    void EndIntro();
 
     static constexpr float ReactionDuration = 0.64f;
     float ReactionTime = 0.f;
@@ -140,7 +183,7 @@ private:
     void HandleReset();
     void StartFade();
     void UpdateRespawn(float DeltaSeconds);
-    void PlaceAtCheckpoint();
+    void PlaceAtCheckpoint(bool bStartIntro = false);
     /** Also returns contact for the rider, reusing the checkpoint floor trace. */
     bool CheckLanding();
     void ActivateCheckpoint(AGymCheckpoint* Pad, bool bRestore);

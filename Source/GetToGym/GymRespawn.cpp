@@ -1,5 +1,7 @@
 #include "GymDiscPawn.h"
 
+#include "Animation/AnimSequence.h"
+#include "Animation/BlendSpace.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/BoxComponent.h"
 #include "Engine/World.h"
@@ -30,6 +32,16 @@ AGymDiscPawn::AGymDiscPawn()
 {
     static ConstructorHelpers::FObjectFinder<UInputAction> Reset(TEXT("/Game/Input/IA_Reset.IA_Reset"));
     ResetAction = Reset.Object;
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> Wake(TEXT("/Game/Rider/A_WakeUp.A_WakeUp"));
+    static ConstructorHelpers::FObjectFinder<UBlendSpace> Walk(TEXT("/Game/Rider/BS_SoreWalk.BS_SoreWalk"));
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> Buckle(TEXT("/Game/Rider/A_LegsGiveWay.A_LegsGiveWay"));
+    WakeAnimation = Wake.Object;
+    WalkAnimation = Walk.Object;
+    BuckleAnimation = Buckle.Object;
+    static ConstructorHelpers::FObjectFinder<UBlendSpace> Crawl(TEXT("/Game/Rider/BS_HeroCrawl.BS_HeroCrawl"));
+    static ConstructorHelpers::FObjectFinder<UAnimSequence> TakeBar(TEXT("/Game/Rider/A_TakeBar.A_TakeBar"));
+    CrawlAnimation = Crawl.Object;
+    TakeBarAnimation = TakeBar.Object;
     RideAudio = CreateDefaultSubobject<UGymRideAudio>(TEXT("RideAudio"));
     RideFX = CreateDefaultSubobject<UGymRideFX>(TEXT("RideFX"));
 }
@@ -45,13 +57,16 @@ void AGymDiscPawn::SetupPlayerInputComponent(UInputComponent* Input)
     {
         for (const FKey& Key : Stations)
             Input->BindKey(Key, IE_Pressed, this, &AGymDiscPawn::SelectStation);
+        Input->BindKey(EKeys::Nine, IE_Pressed, this, &AGymDiscPawn::SelectStation);
     }
 }
 
 void AGymDiscPawn::SelectStation(FKey Key)
 {
     if (!bEffectsTest) return;
-    const int32 Number = MakeArrayView(Stations).IndexOfByKey(Key) + 1;
+    // The wake-up sequence leads into the normal station 1 start box.
+    const bool bIntro = Key == EKeys::Nine;
+    const int32 Number = bIntro ? 1 : MakeArrayView(Stations).IndexOfByKey(Key) + 1;
     const FName Tag(*FString::Printf(TEXT("Gym.Test.%d"), Number));
     for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It)
     {
@@ -63,7 +78,7 @@ void AGymDiscPawn::SelectStation(FKey Key)
         bRestartStage = bRespawning = bRepositioned = false;
         ReactionTime = 0.f;
         ProtectedUntil = 0;
-        PlaceAtCheckpoint();
+        PlaceAtCheckpoint(bIntro);
         if (APlayerCameraManager* Camera = UGameplayStatics::GetPlayerCameraManager(this, 0))
         {
             Camera->StopCameraFade();
@@ -214,7 +229,7 @@ void AGymDiscPawn::StartFade()
     }
 }
 
-void AGymDiscPawn::PlaceAtCheckpoint()
+void AGymDiscPawn::PlaceAtCheckpoint(bool bStartIntro)
 {
     ResetRide();
     FTransform Destination = TestStart.Get(StageStart);
@@ -230,6 +245,7 @@ void AGymDiscPawn::PlaceAtCheckpoint()
     SetActorLocationAndRotation(Destination.GetLocation(), Destination.GetRotation(), false, nullptr,
         ETeleportType::TeleportPhysics);
     SurfaceCamera.Reset();
+    if (bStartIntro) StartIntro();
 }
 
 void AGymDiscPawn::UpdateRespawn(float DeltaSeconds)
@@ -257,6 +273,7 @@ void AGymDiscPawn::UpdateRespawn(float DeltaSeconds)
     FadeElapsed += DeltaSeconds;
     if (!bRepositioned && FadeElapsed >= FadeTime)
     {
+        const bool bReplayIntro = bStartsInBed && (bRestartStage || IntroPhase != EIntroPhase::Riding);
         if (bRestartStage)
         {
             if (ActiveCheckpoint.IsValid()) ActiveCheckpoint->SetActivated(false, false);
@@ -271,7 +288,7 @@ void AGymDiscPawn::UpdateRespawn(float DeltaSeconds)
             bRestartStage = false;
         }
         bRepositioned = true;
-        PlaceAtCheckpoint();
+        PlaceAtCheckpoint(bReplayIntro);
         if (APlayerCameraManager* Camera = UGameplayStatics::GetPlayerCameraManager(this, 0))
         {
             Camera->SetGameCameraCutThisFrame();

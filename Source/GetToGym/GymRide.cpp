@@ -93,6 +93,11 @@ FVector AGymDiscPawn::GetRidePose() const
 void AGymDiscPawn::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 {
     Super::CalcCamera(DeltaTime, OutResult);
+    if (IntroPhase != EIntroPhase::Riding)
+    {
+        FrameIntro(OutResult);
+        return;
+    }
     // Relative to the Blueprint lens. Do not accumulate offsets or change the boom's up vector.
     OutResult.FOV += SpeedFOV;
     if (bRagdollActive && IsValid(RiderVisual))
@@ -113,6 +118,7 @@ void AGymDiscPawn::CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult)
 void AGymDiscPawn::ResetRide()
 {
     EndRagdoll();
+    EndIntro();
     RideFX->StopRide();
     RideAudio->StopRide();
     RideSpeed = DownSpeed = LegLift = LegLiftRate = LegTurn = RiderLift = 0.;

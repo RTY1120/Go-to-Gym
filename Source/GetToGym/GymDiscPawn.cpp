@@ -53,13 +53,26 @@ void AGymDiscPawn::BeginPlay()
     }
     CameraArm = FindComponentByClass<USpringArmComponent>();
     StageStart = GetActorTransform();
-    bEffectsTest = UWorld::RemovePIEPrefix(GetWorld()->GetOutermost()->GetName()) == TEXT("/Game/Maps/EffectsTest");
+    const FString MapPath = UWorld::RemovePIEPrefix(GetWorld()->GetOutermost()->GetName());
+    bEffectsTest = MapPath == TEXT("/Game/Maps/EffectsTest");
+    bStartsInBed = bEffectsTest || MapPath == TEXT("/Game/Maps/GoToGym");
     if (BodyBox)
     {
         BodyBox->SetGenerateOverlapEvents(true);
-        if (!bEffectsTest) RestoreProgress();
+        if (bEffectsTest) SelectStation(EKeys::Nine);
+        else
+        {
+            RestoreProgress();
+            if (bStartsInBed && !ActiveCheckpoint.IsValid()) PlaceAtCheckpoint(true);
+        }
     }
     SurfaceCamera.Reset();
+}
+
+void AGymDiscPawn::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+    IntroCue.Hide();
+    Super::EndPlay(EndPlayReason);
 }
 
 void AGymDiscPawn::Tick(float DeltaSeconds)
@@ -72,6 +85,11 @@ void AGymDiscPawn::Tick(float DeltaSeconds)
     {
         UpdateRespawn(DeltaSeconds);
     }
+    else if (IntroPhase != EIntroPhase::Riding)
+    {
+        // Don't run the wheel Blueprint or generate ride effects while the bar is parked.
+        UpdateIntro(DeltaSeconds);
+    }
     else
     {
         Super::Tick(DeltaSeconds);
@@ -80,7 +98,11 @@ void AGymDiscPawn::Tick(float DeltaSeconds)
             bSupported = CheckLanding();
         }
     }
-    UpdateRider(DeltaSeconds, BeforeMove, bSupported);
+    if (IntroPhase == EIntroPhase::Riding)
+    {
+        if (GuidedDriveDistance >= 0.f) UpdateMouseHint(BeforeMove, DeltaSeconds);
+        UpdateRider(DeltaSeconds, BeforeMove, bSupported);
+    }
     if (IsValid(CameraArm))
     {
         SurfaceCamera.Update(*CameraArm, GetActorForwardVector(), WallNormal, bWallAttached, DeltaSeconds);
