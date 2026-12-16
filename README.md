@@ -18,7 +18,7 @@ Unreal Engine 5.8과 Visual Studio의 C++ 게임 개발 도구가 필요합니�
 임시 폴더 경로에도 한글이 있으면 `-Cache 'D:\UECache'`처럼 영문 경로를 지정하세요.
 이 스크립트는 Windows 에디터용입니다.
 
-게임과 에디터의 기본 맵은 `Content/Maps/EffectsTest`입니다. 일반 코스에서 저장한 진행 기록이 유효하면 게임 실행 시 해당 코스에서 이어집니다.
+게임과 에디터의 기본 맵은 `Content/Maps/GoToGym`입니다. 침대에서 일어나 바벨을 잡고 침실과 복도를 지나 욕실로 이어집니다. `Shift + R`로 현재 맵의 진행을 초기화하고 침대에서 다시 시작할 수 있습니다. 일반 코스에서 저장한 진행 기록이 유효하면 게임 실행 시 해당 코스에서 이어집니다.
 
 ## 주행 효과 테스트
 
@@ -50,7 +50,7 @@ Unreal Engine 5.8과 Visual Studio의 C++ 게임 개발 도구가 필요합니�
 `BP_DiscPawn`의 `Rider`와 `RiderFace`는 [Waveforce Studio의 무료 팩](https://www.fab.com/listings/57082fbf-3f85-407e-98ef-d858c2eefba7)에서 가져온 몸체와 눈입니다. 팩의 원래 경로는 `Content/Mercenary_Male_WaveforceStudio`입니다.
 
 - `Content/Rider/A_WakeUp`은 침대에서 일어나는 동작입니다. `BS_SoreWalk`는 서서 쉬는 자세와 느린 걸음을 섞고 `A_LegsGiveWay`는 주인공이 휘청이다가 무릎을 꿇고 바닥을 짚는 동작입니다.
-- `Content/Rider/BS_HeroCrawl`은 기존 주인공의 골격에 맞춘 `A_HeroCrawlIdle`과 `A_HeroCrawl`을 이동 속도에 따라 섞습니다. `A_TakeBar`는 1.6초 동안 양손을 봉에 옮기고 기존 `A_ToeDrag`의 첫 자세로 이어집니다. 이 시작 동작은 `EffectsTest`에서만 사용합니다.
+- `Content/Rider/BS_HeroCrawl`은 기존 주인공의 골격에 맞춘 `A_HeroCrawlIdle`과 `A_HeroCrawl`을 이동 속도에 따라 섞습니다. `A_TakeBar`는 1.6초 동안 양손을 봉에 옮기고 기존 `A_ToeDrag`의 첫 자세로 이어집니다. 이 시작 동작은 `GoToGym`과 `EffectsTest`에서 사용합니다.
 - `Content/Rider/BS_FrontBar`는 속도, 회전, 제동, 점프, 착지, 충돌과 정지 시간에 따라 12가지 자세를 섞습니다. 각 주행 자세에서 양손은 바벨 중심의 좌우 37cm 지점을 잡습니다.
 - 정지하거나 한쪽 원판만 돌릴 때는 `A_ToeDrag`와 좌우 회전 자세를 사용합니다. 지면을 따라 움직이는 속도가 160cm/s를 넘으면 `A_FrontBarRise`를 거쳐 310cm/s에서 고속 자세인 `A_FrontBar`까지 다리가 올라갑니다. 가속과 제동에는 짧은 지연을 두고, 점프 중에는 다리를 내렸다가 착지 후 다시 속도에 맞춥니다.
 - `AGymDiscPawn::FindToeFloor`가 양발 아래의 높이를 확인합니다. 발이 서로 다른 높이에 걸치면 높은 쪽에 맞춥니다. 접착면에서는 벽과 천장을 기준으로 같은 계산을 합니다.
